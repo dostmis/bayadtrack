@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   IconHome, IconUsers, IconPlus, IconHistory, IconSettings
 } from '../utils/icons';
+import ThemeToggle from './ThemeToggle';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: 'Home', icon: IconHome },
@@ -21,9 +22,11 @@ export default function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg
-                    border-t border-slate-200 safe-bottom
-                    md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-40
+                    bg-white/95 backdrop-blur-lg
+                    dark:bg-slate-900/95
+                    border-t border-slate-200 dark:border-slate-800
+                    safe-bottom md:hidden">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.path);
@@ -38,7 +41,8 @@ export default function BottomNav() {
                            shadow-lg shadow-brand-600/30 flex items-center justify-center
                            hover:bg-brand-700 active:scale-95
                            transition-all duration-150 cursor-pointer
-                           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2
+                           dark:focus:ring-offset-slate-900"
                 aria-label={item.label}
               >
                 <Icon className="w-6 h-6" />
@@ -54,8 +58,8 @@ export default function BottomNav() {
                          transition-colors duration-150 cursor-pointer
                          focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-xl
                          ${active
-                           ? 'text-brand-600'
-                           : 'text-slate-400 hover:text-slate-600'
+                           ? 'text-brand-600 dark:text-brand-400'
+                           : 'text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
                          }`}
               aria-label={item.label}
             >

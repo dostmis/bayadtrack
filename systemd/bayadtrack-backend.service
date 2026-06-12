@@ -1,0 +1,18 @@
+[Unit]
+Description=BayadTrack PHP-FPM Pool (Production)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=law
+Group=law
+ExecStart=/usr/sbin/php-fpm8.5 --nodaemonize --fpm-config /etc/php/8.5/fpm/pool.d/bayadtrack.conf
+Restart=on-failure
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=bayadtrack-fpm
+
+[Install]
+WantedBy=multi-user.target

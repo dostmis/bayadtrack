@@ -1,0 +1,19 @@
+[Unit]
+Description=BayadTrack Vite Dev Server
+After=network.target
+
+[Service]
+Type=simple
+User=law
+Group=law
+WorkingDirectory=/home/law/Documents/bayadtrack
+Environment=PATH=/home/law/.local/node-v22.22.1-linux-x64/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/law/.local/node-v22.22.1-linux-x64/bin/npm run dev
+Restart=on-failure
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=bayadtrack-vite
+
+[Install]
+WantedBy=multi-user.target

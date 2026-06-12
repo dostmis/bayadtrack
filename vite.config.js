@@ -7,35 +7,43 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
-      manifest: {
-        name: 'BayadTrack - Debt Payment Tracker',
-        short_name: 'BayadTrack',
-        description: 'A local-first daily debt payment tracker for Filipino lenders',
-        theme_color: '#2563EB',
-        background_color: '#F8FAFC',
-        display: 'standalone',
-        orientation: 'portrait-primary',
-        start_url: '/',
-        icons: [
-          {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
-        ],
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api/],
       },
     }),
   ],
+
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+
+    allowedHosts: [
+      'bayadtrack.lawssh.space',
+      'bayad.lawssh.space',
+      'lawssh.space',
+      '.lawssh.space',
+      'law.stork-interval.ts.net',
+    ],
+
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8003',
+        changeOrigin: true,
+      },
+    },
+  },
+
+  preview: {
+    host: '0.0.0.0',
+    port: 80,
+    allowedHosts: [
+      '.lawssh.space',
+      'law.stork-interval.ts.net',
+      '.stork-interval.ts.net',
+    ],
+  },
 });

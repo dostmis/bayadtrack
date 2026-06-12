@@ -1,11 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sampleDebtors, getDashboardStats } from '../data/sampleData';
+import api from '../api/client';
 import DebtorCard from '../components/DebtorCard';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import RecordPayment from './RecordPayment';
-import { IconSearch, IconPlus, IconFilter } from '../utils/icons';
+import { IconSearch, IconPlus, IconArchive } from '../utils/icons';
 
 const FILTERS = [
   { label: 'All', value: 'all' },
@@ -13,67 +13,79 @@ const FILTERS = [
   { label: 'Overdue', value: 'overdue' },
   { label: 'Paused', value: 'paused' },
   { label: 'Fully Paid', value: 'fully_paid' },
+  { label: 'Archived', value: 'archived' },
 ];
 
 export default function DebtorsList() {
   const navigate = useNavigate();
-  const stats = useMemo(() => getDashboardStats(), []);
+  const [debtors, setDebtors] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentModal, setPaymentModal] = useState({ open: false, debtor: null });
 
-  const filteredDebtors = useMemo(() => {
-    let list = sampleDebtors.map((d) => ({
-      ...d,
-      paidAmount: stats.debtorPaidMap[d.id] || 0,
-    }));
+  const isArchivedView = statusFilter === 'archived';
 
-    if (statusFilter !== 'all') {
-      list = list.filter((d) => d.status === statusFilter);
+  const fetchDebtors = useCallback(async () => {
+    try {
+      const params = new URLSearchParams();
+      if (statusFilter === 'archived') {
+        params.set('archived', '1');
+      } else if (statusFilter !== 'all') {
+        params.set('status', statusFilter);
+      }
+      if (search.trim()) params.set('search', search.trim());
+      const data = await api.get(`/debtors?${params.toString()}`);
+      setDebtors(data);
+    } catch (err) {
+      console.error('Failed to fetch debtors:', err);
+    } finally {
+      setLoading(false);
     }
+  }, [search, statusFilter]);
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (d) =>
-          d.firstName.toLowerCase().includes(q) ||
-          d.lastName.toLowerCase().includes(q) ||
-          d.contactNumber.includes(q)
-      );
+  useEffect(() => {
+    fetchDebtors();
+  }, [fetchDebtors]);
+
+  const handleRecordPayment = (debtor) => {
+    setPaymentModal({ open: true, debtor });
+  };
+
+  const handleToggleArchive = async (debtor, e) => {
+    e.stopPropagation();
+    try {
+      if (debtor.is_archived) {
+        await api.post(`/debtors/${debtor.id}/unarchive`);
+      } else {
+        await api.post(`/debtors/${debtor.id}/archive`);
+      }
+      fetchDebtors();
+    } catch (err) {
+      console.error('Failed to toggle archive:', err);
     }
-
-    // Sort: overdue first, then active, paused, fully paid
-    const statusOrder = { overdue: 0, active: 1, paused: 2, fully_paid: 3 };
-    list.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
-
-    return list;
-  }, [search, statusFilter, stats.debtorPaidMap]);
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-heading font-bold text-slate-800 md:text-2xl">
+          <h2 className="text-xl font-heading font-bold text-slate-800 dark:text-slate-100 md:text-2xl">
             Debtors
           </h2>
-          <p className="text-sm text-slate-500">
-            {sampleDebtors.length} total · {stats.activeCount} active
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {debtors.length} {isArchivedView ? 'archived' : 'active'}
           </p>
         </div>
-        <button
-          onClick={() => navigate('/debtors/new')}
-          className="btn-primary"
-        >
+        <button onClick={() => navigate('/debtors/new')} className="btn-primary">
           <IconPlus className="w-5 h-5" />
           Add Debtor
         </button>
       </div>
 
-      {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
           <input
             type="text"
             value={search}
@@ -93,42 +105,61 @@ export default function DebtorsList() {
                          focus:outline-none focus:ring-2 focus:ring-brand-500
                          ${statusFilter === f.value
                            ? 'bg-brand-600 text-white'
-                           : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                           : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800'
                          }`}
             >
+              {f.value === 'archived' && <IconArchive className="w-3 h-3" />}
               {f.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Debtor Cards */}
-      {filteredDebtors.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-48 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      ) : debtors.length === 0 ? (
         <EmptyState
-          icon={IconSearch}
-          title="No debtors found"
-          description={search ? 'Try a different search term or filter.' : 'Add your first debtor to get started.'}
+          icon={isArchivedView ? IconArchive : IconSearch}
+          title={isArchivedView ? 'No archived debtors' : 'No debtors found'}
+          description={isArchivedView
+            ? 'Archive fully paid or paused debtors to keep your list clean.'
+            : search ? 'Try a different search term or filter.' : 'Add your first debtor to get started.'}
           action={
-            <button onClick={() => navigate('/debtors/new')} className="btn-primary">
-              <IconPlus className="w-4 h-4" />
-              Add Debtor
-            </button>
+            isArchivedView ? null : (
+              <button onClick={() => navigate('/debtors/new')} className="btn-primary">
+                <IconPlus className="w-4 h-4" />
+                Add Debtor
+              </button>
+            )
           }
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filteredDebtors.map((debtor) => (
+          {debtors.map((debtor) => (
             <DebtorCard
               key={debtor.id}
-              debtor={debtor}
-              paidAmount={debtor.paidAmount}
-              onRecordPayment={(d) => setPaymentModal({ open: true, debtor: d })}
+              debtor={{
+                ...debtor,
+                firstName: debtor.first_name,
+                lastName: debtor.last_name,
+                contactNumber: debtor.contact_number,
+                totalDebt: Number(debtor.total_debt),
+                dailyPayment: Number(debtor.daily_payment),
+                isArchived: debtor.is_archived,
+              }}
+              paidAmount={Number(debtor.payments_sum_amount || 0)}
+              onRecordPayment={handleRecordPayment}
+              onToggleArchive={handleToggleArchive}
+              isArchivedView={isArchivedView}
             />
           ))}
         </div>
       )}
 
-      {/* Record Payment Modal */}
       <Modal
         open={paymentModal.open}
         onClose={() => setPaymentModal({ open: false, debtor: null })}
@@ -137,8 +168,18 @@ export default function DebtorsList() {
       >
         {paymentModal.debtor && (
           <RecordPayment
-            debtor={paymentModal.debtor}
-            onSuccess={() => setPaymentModal({ open: false, debtor: null })}
+            debtor={{
+              ...paymentModal.debtor,
+              firstName: paymentModal.debtor.first_name,
+              lastName: paymentModal.debtor.last_name,
+              remainingBalance: Number(paymentModal.debtor.total_debt) - Number(paymentModal.debtor.payments_sum_amount || 0),
+              totalDebt: Number(paymentModal.debtor.total_debt),
+              dailyPayment: Number(paymentModal.debtor.daily_payment),
+            }}
+            onSuccess={() => {
+              setPaymentModal({ open: false, debtor: null });
+              fetchDebtors();
+            }}
           />
         )}
       </Modal>

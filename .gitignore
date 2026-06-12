@@ -3,3 +3,6 @@ dist
 .claude
 *.pyc
 __pycache__
+.cert/
+vendor/
+systemd/cloudflared-credentials.json

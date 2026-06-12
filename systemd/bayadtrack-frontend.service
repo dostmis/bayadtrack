@@ -1,0 +1,17 @@
+[Unit]
+Description=BayadTrack Nginx Web Server (Production)
+After=network.target bayadtrack-backend.service
+Wants=bayadtrack-backend.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+ExecStart=/usr/sbin/nginx -s reload
+ExecStop=/usr/sbin/nginx -s stop
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=bayadtrack-nginx
+
+[Install]
+WantedBy=multi-user.target

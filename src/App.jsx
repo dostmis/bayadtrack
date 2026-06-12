@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -10,11 +11,17 @@ import PaymentHistory from './pages/PaymentHistory';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 
-export default function App() {
+function ProtectedRoutes() {
+  const { isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ sessionExpired: true }} />;
+  }
+
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
       <Route element={<Layout />}>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/debtors" element={<DebtorsList />} />
         <Route path="/debtors/new" element={<AddEditDebtor />} />
@@ -25,7 +32,15 @@ export default function App() {
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/*" element={<ProtectedRoutes />} />
     </Routes>
   );
 }

@@ -1,0 +1,11 @@
+tunnel: 73149b5d-7505-448d-969b-e56885fec0e3
+credentials-file: /etc/cloudflared/credentials.json
+protocol: http2
+
+ingress:
+  - hostname: bayad.lawssh.space
+    service: http://localhost:80
+    originRequest:
+      httpHostHeader: bayad.lawssh.space
+      noTLSVerify: true
+  - service: http_status:404
